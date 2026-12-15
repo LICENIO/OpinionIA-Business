@@ -1,0 +1,6 @@
+modelos_finales/BETO.pt
+modelos_finales/*.tmp
+__pycache__/
+almacen_local/
+.streamlit/secrets.toml
+.venv/

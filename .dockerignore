@@ -1,0 +1,6 @@
+.venv
+runtime_py311
+__pycache__
+almacen_local
+.git
+.streamlit/secrets.toml
