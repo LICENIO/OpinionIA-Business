@@ -10,9 +10,21 @@ st.set_page_config(page_title='OpinionIA Business | Análisis de opiniones',page
 ROOT=Path(__file__).resolve().parent
 MODELS=Path(os.environ.get('OPINIONIA_MODELS',str(ROOT.parent/'modelos_finales')))
 WEB=os.environ.get('OPINIONIA_WEB','0')=='1'
+DARK=st.context.theme.type=='dark'
+SENTIMENT_COLORS=({'Positivo':'#2DD4BF','Negativo':'#FB7185','Neutral':'#FBBF24'} if DARK else {'Positivo':'#0F766E','Negativo':'#BE3455','Neutral':'#956000'})
+
+def presentar_grafico(fig):
+    fig.update_layout(paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font_color='#E8EFFA' if DARK else '#172B4D')
+    fig.update_xaxes(gridcolor='#293852' if DARK else '#CCD7E5',zerolinecolor='#405474' if DARK else '#B8C7DB')
+    fig.update_yaxes(gridcolor='#293852' if DARK else '#CCD7E5',zerolinecolor='#405474' if DARK else '#B8C7DB')
+    return fig
+
 with st.sidebar:
     st.title('OpinionIA', icon=':material/insights:')
     st.caption('BUSINESS INTELLIGENCE · UNAP')
+    with st.expander('Apariencia',icon=':material/contrast:'):
+        st.write('Elige modo oscuro o claro desde el menú ⋮ de la esquina superior derecha: Settings → Appearance → Dark o Light.')
+        st.caption('Al abrir la app se respeta la apariencia de tu navegador. Ambos modos tienen una paleta propia.')
     st.space('small')
     folder=MODELS
     if not WEB:
@@ -89,7 +101,7 @@ def mostrar(rows):
                     st.caption({'Positivo':'El comentario expresa una valoración favorable sobre este tema.','Negativo':'El comentario expresa una crítica sobre este tema.','Neutral':'El comentario menciona este tema sin una valoración clara.'}[pred['Sentimiento']])
             if not rows[0]['Predicciones']: st.info('El modelo no identificó aspectos con suficiente puntuación. Prueba una frase más concreta.')
         df=tabla(rows)
-        palette={'Positivo':'#168050','Negativo':'#dc5555','Neutral':'#b58a32','Sin detección':'#888888'}
+        palette={**SENTIMENT_COLORS,'Sin detección':'#B2C0D5' if DARK else '#52647D'}
         styled=df.style.map(lambda v: f'color: {palette.get(v, "inherit")}; font-weight: 600',subset=['Sentimiento'])
         with st.container(border=True):
             st.subheader('Resultados',icon=':material/table_chart:')
@@ -163,11 +175,11 @@ elif page=='Comparación neuronal':
             plot=df[['name','f1_micro','f1_macro_present','aspect_f1_micro']].melt('name',var_name='Métrica',value_name='F1')
             labels={'f1_micro':'F1 micro de pares','f1_macro_present':'F1 macro presente','aspect_f1_micro':'F1 micro de aspectos'}
             plot['Métrica']=plot['Métrica'].map(labels)
-            fig=px.scatter(plot,x='name',y='F1',color='Métrica',symbol='Métrica',color_discrete_sequence=['#0F766E','#4F6B9A','#A87816'])
+            fig=px.scatter(plot,x='name',y='F1',color='Métrica',symbol='Métrica',color_discrete_sequence=['#2DD4BF','#A78BFA','#FBBF24'] if DARK else ['#0F766E','#7C3AED','#956000'])
             fig.update_traces(marker_size=15)
             st.write('Cuanto más alto está el punto, mejor es el resultado. F1 combina la precisión y la capacidad de encontrar las etiquetas correctas; va de 0 a 1.')
             fig.update_layout(height=400,margin=dict(l=10,r=10,t=20,b=10),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',xaxis_title='',legend_title='',yaxis_range=[0,1])
-            st.plotly_chart(fig,width='stretch',alt='BETO logra el mayor F1 micro de pares entre las tres arquitecturas')
+            st.plotly_chart(presentar_grafico(fig),width='stretch',alt='BETO logra el mayor F1 micro de pares entre las tres arquitecturas')
         with st.container(border=True):
             st.subheader('Tabla de evaluación',icon=':material/table_chart:')
             table=df[['name','validation_f1_micro','f1_micro','f1_macro_present','aspect_f1_micro','precision','recall']].rename(columns={'name':'Modelo','validation_f1_micro':'F1 micro validación','f1_micro':'F1 micro prueba','f1_macro_present':'F1 macro prueba','aspect_f1_micro':'F1 aspectos','precision':'Precisión','recall':'Recall'})
@@ -232,17 +244,17 @@ else:
             st.subheader('Balance de sentimientos',icon=':material/donut_large:')
             st.caption('Proporción de valoraciones detectadas; una opinión puede aportar varias.')
             counts=d.groupby('Sentimiento').size().reset_index(name='Menciones')
-            fig=px.pie(counts,names='Sentimiento',values='Menciones',hole=.65,color='Sentimiento',color_discrete_map={'Positivo':'#0F766E','Negativo':'#D7625C','Neutral':'#D4A84B'})
+            fig=px.pie(counts,names='Sentimiento',values='Menciones',hole=.65,color='Sentimiento',color_discrete_map=SENTIMENT_COLORS)
             fig.update_traces(textinfo='percent+label')
             fig.update_layout(height=370,showlegend=False,margin=dict(l=15,r=15,t=20,b=20))
-            st.plotly_chart(fig,width='stretch',alt='Proporción de valoraciones positivas, negativas y neutrales')
+            st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Proporción de valoraciones positivas, negativas y neutrales')
         with right.container(border=True,height='stretch'):
             st.subheader('¿Qué temas se mencionan?',icon=':material/grid_view:')
             st.caption('Cada casilla muestra cuántas valoraciones recibió el tema. Más intensidad significa más menciones.')
             heat=pd.crosstab(d.Aspecto,d.Sentimiento).reindex(columns=['Positivo','Negativo','Neutral'],fill_value=0)
-            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#F0F6F5','#0F766E'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
+            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#17243A','#0D9488'] if DARK else ['#E3EBF5','#0F766E'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
             fig.update_layout(height=max(370,45*len(heat)),margin=dict(l=5,r=5,t=10,b=10),coloraxis_showscale=False)
-            st.plotly_chart(fig,width='stretch',alt='Cantidad de valoraciones de cada sentimiento para cada tema')
+            st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Cantidad de valoraciones de cada sentimiento para cada tema')
         st.subheader('Prioridades de revisión',icon=':material/priority_high:')
         tab=pd.crosstab(d.Aspecto,d.Sentimiento).reindex(columns=['Positivo','Negativo','Neutral'],fill_value=0); tab['Total']=tab.sum(axis=1); tab['% negativo']=100*tab.Negativo/tab.Total
         st.dataframe(tab.sort_values('Negativo',ascending=False),width='stretch',alt='Aspectos ordenados por número de menciones negativas')
@@ -254,8 +266,8 @@ else:
             dated['Mes']=dated.Fecha.dt.strftime('%Y-%m'); dated['positivo']=(dated.Sentimiento=='Positivo').astype(int); trend=dated.groupby('Mes').positivo.mean().mul(100).reset_index()
             with st.container(border=True):
                 st.subheader('Evolución mensual',icon=':material/trending_up:')
-                fig=px.line(trend,x='Mes',y='positivo',markers=True,labels={'positivo':'% menciones positivas'},color_discrete_sequence=['#0F766E'])
+                fig=px.line(trend,x='Mes',y='positivo',markers=True,labels={'positivo':'% menciones positivas'},color_discrete_sequence=[SENTIMENT_COLORS['Positivo']])
                 fig.update_layout(height=320,margin=dict(l=10,r=10,t=10,b=10),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
-                st.plotly_chart(fig,width='stretch',alt='Porcentaje mensual de menciones positivas')
+                st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Porcentaje mensual de menciones positivas')
     else: st.info('No se detectaron pares por encima del umbral.')
     aviso_modelo()
