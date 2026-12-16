@@ -12,9 +12,10 @@ MODELS=Path(os.environ.get('OPINIONIA_MODELS',str(ROOT.parent/'modelos_finales')
 WEB=os.environ.get('OPINIONIA_WEB','0')=='1'
 DARK=st.context.theme.type=='dark'
 SENTIMENT_COLORS=({'Positivo':'#94DB8C','Negativo':'#FF9F89','Neutral':'#F4D05D'} if DARK else {'Positivo':'#148345','Negativo':'#C84536','Neutral':'#A16C00'})
+CHART_SENTIMENT_COLORS=({'Positivo':'#72CFF5','Negativo':'#FFA391','Neutral':'#C5B2F0'} if DARK else {'Positivo':'#2799D6','Negativo':'#E98774','Neutral':'#B29CD9'})
 PLOT_TEXT='#F4EBDD' if DARK else '#352B24'
 PLOT_GRID='#514338' if DARK else '#D7C9B5'
-MODEL_COLORS=({'LSTM':'#C5AA86','BiLSTM':'#F2AD59','BETO':'#94DB8C'} if DARK else {'LSTM':'#9A6B42','BiLSTM':'#E38A18','BETO':'#148345'})
+MODEL_COLORS=({'LSTM':'#F0BC83','BiLSTM':'#C5B2F0','BETO':'#72CFF5'} if DARK else {'LSTM':'#DDA16A','BiLSTM':'#A693D1','BETO':'#2799D6'})
 
 def presentar_grafico(fig):
     fig.update_layout(paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font_color=PLOT_TEXT)
@@ -259,15 +260,15 @@ else:
             st.subheader('Balance de sentimientos',icon=':material/donut_large:')
             st.caption('Proporción de valoraciones detectadas; una opinión puede aportar varias.')
             counts=d.groupby('Sentimiento').size().reset_index(name='Menciones')
-            fig=px.pie(counts,names='Sentimiento',values='Menciones',hole=.65,color='Sentimiento',color_discrete_map=SENTIMENT_COLORS)
+            fig=px.pie(counts,names='Sentimiento',values='Menciones',hole=.65,color='Sentimiento',color_discrete_map=CHART_SENTIMENT_COLORS)
             fig.update_traces(textinfo='percent+label')
             fig.update_layout(height=370,showlegend=False,margin=dict(l=15,r=15,t=20,b=20))
             st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Proporción de valoraciones positivas, negativas y neutrales')
         with right.container(border=True,height='stretch'):
             st.subheader('¿Qué temas se mencionan?',icon=':material/grid_view:')
-            st.caption('Cada casilla muestra cuántas valoraciones recibió el tema. Más intensidad significa más menciones.')
+            st.caption('Cada casilla muestra cuántas valoraciones recibió el tema. Más intensidad de azul significa más menciones.')
             heat=pd.crosstab(d.Aspecto,d.Sentimiento).reindex(columns=['Positivo','Negativo','Neutral'],fill_value=0)
-            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#302E22','#94DB8C'] if DARK else ['#FFF5DD','#148345'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
+            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#1D3040','#72CFF5'] if DARK else ['#EFF5FB','#2799D6'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
             fig.update_layout(height=max(370,45*len(heat)),margin=dict(l=5,r=5,t=10,b=10),coloraxis_showscale=False)
             st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Cantidad de valoraciones de cada sentimiento para cada tema')
         st.subheader('Prioridades de revisión',icon=':material/priority_high:')
@@ -281,7 +282,7 @@ else:
             dated['Mes']=dated.Fecha.dt.strftime('%Y-%m'); dated['positivo']=(dated.Sentimiento=='Positivo').astype(int); trend=dated.groupby('Mes').positivo.mean().mul(100).reset_index()
             with st.container(border=True):
                 st.subheader('Evolución mensual',icon=':material/trending_up:')
-                fig=px.line(trend,x='Mes',y='positivo',markers=True,labels={'positivo':'% menciones positivas'},color_discrete_sequence=[SENTIMENT_COLORS['Positivo']])
+                fig=px.line(trend,x='Mes',y='positivo',markers=True,labels={'positivo':'% menciones positivas'},color_discrete_sequence=[CHART_SENTIMENT_COLORS['Positivo']])
                 fig.update_layout(height=320,margin=dict(l=10,r=10,t=10,b=10),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
                 st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Porcentaje mensual de menciones positivas')
     else: st.info('No se detectaron pares por encima del umbral.')
