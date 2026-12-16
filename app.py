@@ -6,25 +6,28 @@ import plotly.express as px
 from motor import Motor
 from historial import Historial
 
-st.set_page_config(page_title='OpinionIA Business | Análisis de opiniones',page_icon=':material/insights:',layout='wide')
+st.set_page_config(page_title='OpinionIA Business | Opiniones de restaurantes',page_icon=':material/restaurant:',layout='wide')
 ROOT=Path(__file__).resolve().parent
 MODELS=Path(os.environ.get('OPINIONIA_MODELS',str(ROOT.parent/'modelos_finales')))
 WEB=os.environ.get('OPINIONIA_WEB','0')=='1'
 DARK=st.context.theme.type=='dark'
-SENTIMENT_COLORS=({'Positivo':'#2DD4BF','Negativo':'#FB7185','Neutral':'#FBBF24'} if DARK else {'Positivo':'#0F766E','Negativo':'#BE3455','Neutral':'#956000'})
+SENTIMENT_COLORS=({'Positivo':'#B5CE92','Negativo':'#F49A89','Neutral':'#E6BD70'} if DARK else {'Positivo':'#4C683A','Negativo':'#B13E32','Neutral':'#956408'})
+PLOT_TEXT='#F4EBDD' if DARK else '#352B24'
+PLOT_GRID='#514338' if DARK else '#D7C9B5'
+MODEL_COLORS=({'LSTM':'#AD9B86','BiLSTM':'#D8AA76','BETO':'#B5CE92'} if DARK else {'LSTM':'#8B7966','BiLSTM':'#B4723F','BETO':'#4C683A'})
 
 def presentar_grafico(fig):
-    fig.update_layout(paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font_color='#E8EFFA' if DARK else '#172B4D')
-    fig.update_xaxes(gridcolor='#293852' if DARK else '#CCD7E5',zerolinecolor='#405474' if DARK else '#B8C7DB')
-    fig.update_yaxes(gridcolor='#293852' if DARK else '#CCD7E5',zerolinecolor='#405474' if DARK else '#B8C7DB')
+    fig.update_layout(paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font_color=PLOT_TEXT)
+    fig.update_xaxes(gridcolor=PLOT_GRID,zerolinecolor=PLOT_GRID)
+    fig.update_yaxes(gridcolor=PLOT_GRID,zerolinecolor=PLOT_GRID)
     return fig
 
 with st.sidebar:
-    st.title('OpinionIA', icon=':material/insights:')
-    st.caption('BUSINESS INTELLIGENCE · UNAP')
+    st.title('OpinionIA', icon=':material/restaurant:')
+    st.caption('OPINIONES DE RESTAURANTES')
     with st.expander('Apariencia',icon=':material/contrast:'):
         st.write('Elige modo oscuro o claro desde el menú ⋮ de la esquina superior derecha: Settings → Appearance → Dark o Light.')
-        st.caption('Al abrir la app se respeta la apariencia de tu navegador. Ambos modos tienen una paleta propia.')
+        st.caption('Claro: crema y terracota. Oscuro: café y oliva. Verde: elogios; rojo: críticas; ámbar: opiniones neutrales.')
     st.space('small')
     folder=MODELS
     if not WEB:
@@ -101,7 +104,7 @@ def mostrar(rows):
                     st.caption({'Positivo':'El comentario expresa una valoración favorable sobre este tema.','Negativo':'El comentario expresa una crítica sobre este tema.','Neutral':'El comentario menciona este tema sin una valoración clara.'}[pred['Sentimiento']])
             if not rows[0]['Predicciones']: st.info('El modelo no identificó aspectos con suficiente puntuación. Prueba una frase más concreta.')
         df=tabla(rows)
-        palette={**SENTIMENT_COLORS,'Sin detección':'#B2C0D5' if DARK else '#52647D'}
+        palette={**SENTIMENT_COLORS,'Sin detección':'#C8BBA9' if DARK else '#716251'}
         styled=df.style.map(lambda v: f'color: {palette.get(v, "inherit")}; font-weight: 600',subset=['Sentimiento'])
         with st.container(border=True):
             st.subheader('Resultados',icon=':material/table_chart:')
@@ -171,15 +174,27 @@ elif page=='Comparación neuronal':
         b.metric('F1 micro · validación',f"{best['validation_f1_micro']:.3f}",border=True)
         c.metric('F1 micro · prueba',f"{best['f1_micro']:.3f}",border=True)
         with st.container(border=True):
-            st.subheader('Rendimiento por arquitectura',icon=':material/bar_chart:')
-            plot=df[['name','f1_micro','f1_macro_present','aspect_f1_micro']].melt('name',var_name='Métrica',value_name='F1')
-            labels={'f1_micro':'F1 micro de pares','f1_macro_present':'F1 macro presente','aspect_f1_micro':'F1 micro de aspectos'}
-            plot['Métrica']=plot['Métrica'].map(labels)
-            fig=px.scatter(plot,x='name',y='F1',color='Métrica',symbol='Métrica',color_discrete_sequence=['#2DD4BF','#A78BFA','#FBBF24'] if DARK else ['#0F766E','#7C3AED','#956000'])
-            fig.update_traces(marker_size=15)
-            st.write('Cuanto más alto está el punto, mejor es el resultado. F1 combina la precisión y la capacidad de encontrar las etiquetas correctas; va de 0 a 1.')
-            fig.update_layout(height=400,margin=dict(l=10,r=10,t=20,b=10),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',xaxis_title='',legend_title='',yaxis_range=[0,1])
-            st.plotly_chart(presentar_grafico(fig),width='stretch',alt='BETO logra el mayor F1 micro de pares entre las tres arquitecturas')
+            st.subheader('Compara un resultado a la vez',icon=':material/leaderboard:')
+            metrics={
+                'Aspecto y sentimiento juntos':('f1_micro','F1 micro de pares','Evalúa si el modelo identifica correctamente el tema y su sentimiento a la vez. Es el resultado principal del proyecto.'),
+                'Equilibrio entre clases':('f1_macro_present','F1 macro de clases presentes','Da la misma importancia a cada clase presente en la evaluación. Permite ver mejor las dificultades con clases poco frecuentes.'),
+                'Solo el aspecto':('aspect_f1_micro','F1 micro de aspectos','Evalúa si encuentra el tema mencionado, sin exigir que acierte también el sentimiento.')
+            }
+            choice=st.selectbox('¿Qué quieres comparar?',list(metrics),key='metrica_comparacion')
+            column,label,explanation=metrics[choice]
+            st.write(explanation)
+            ranked=df[['name',column]].sort_values(column,ascending=False).copy()
+            ranked['Puntuación']=ranked[column].map(lambda value:f'{value:.3f}'.replace('.',','))
+            order=ranked['name'].tolist()
+            fig=px.bar(ranked,x=column,y='name',orientation='h',text='Puntuación',color='name',color_discrete_map=MODEL_COLORS,category_orders={'name':order},labels={'name':'Modelo',column:label})
+            fig.update_traces(textposition='outside',cliponaxis=False,width=.48,hovertemplate='%{y}<br>'+label+': %{x:.3f}<extra></extra>')
+            fig.update_layout(height=310,showlegend=False,margin=dict(l=10,r=45,t=15,b=10),xaxis_title='Puntuación F1 · de 0 a 1',yaxis_title='',xaxis_range=[0,1],font_size=15)
+            fig.update_xaxes(tickvals=[0,.25,.5,.75,1],ticktext=['0','0,25','0,50','0,75','1'])
+            fig.update_yaxes(showgrid=False)
+            top=ranked.iloc[0]
+            st.plotly_chart(presentar_grafico(fig),width='stretch',config={'displayModeBar':False},alt=f"{label}: {top['name']} tiene el mayor valor, {top[column]:.3f}. Una barra más larga indica mejor resultado.")
+            st.caption('Una barra más larga indica mejor resultado. F1 combina precisión y recuperación; no es el porcentaje de comentarios correctos.')
+            st.write(f"**Mejor en esta métrica: {top['name']} · {top[column]:.3f}**")
         with st.container(border=True):
             st.subheader('Tabla de evaluación',icon=':material/table_chart:')
             table=df[['name','validation_f1_micro','f1_micro','f1_macro_present','aspect_f1_micro','precision','recall']].rename(columns={'name':'Modelo','validation_f1_micro':'F1 micro validación','f1_micro':'F1 micro prueba','f1_macro_present':'F1 macro prueba','aspect_f1_micro':'F1 aspectos','precision':'Precisión','recall':'Recall'})
@@ -252,7 +267,7 @@ else:
             st.subheader('¿Qué temas se mencionan?',icon=':material/grid_view:')
             st.caption('Cada casilla muestra cuántas valoraciones recibió el tema. Más intensidad significa más menciones.')
             heat=pd.crosstab(d.Aspecto,d.Sentimiento).reindex(columns=['Positivo','Negativo','Neutral'],fill_value=0)
-            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#17243A','#0D9488'] if DARK else ['#E3EBF5','#0F766E'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
+            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#2E271F','#A8BE83'] if DARK else ['#F2EBDD','#59723E'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
             fig.update_layout(height=max(370,45*len(heat)),margin=dict(l=5,r=5,t=10,b=10),coloraxis_showscale=False)
             st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Cantidad de valoraciones de cada sentimiento para cada tema')
         st.subheader('Prioridades de revisión',icon=':material/priority_high:')
