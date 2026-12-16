@@ -26,9 +26,10 @@ def presentar_grafico(fig):
 with st.sidebar:
     st.title('OpinionIA', icon=':material/restaurant:')
     st.caption('OPINIONES DE RESTAURANTES')
+    st.image(str(ROOT/'assets'/'restaurante_dorado.png'),width='stretch',alt='Hamburguesa artesanal y café con iluminación dorada')
     with st.expander('Apariencia',icon=':material/contrast:'):
         st.write('Elige modo oscuro o claro desde el menú ⋮ de la esquina superior derecha: Settings → Appearance → Dark o Light.')
-        st.caption('Claro: crema y verde. Oscuro: café y verde. Verde: elogios; rojo: críticas; ámbar: opiniones neutrales.')
+        st.caption('Panel en tonos miel, crema y café. Los botones verdes indican las acciones principales.')
     st.space('small')
     folder=MODELS
     if not WEB:
