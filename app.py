@@ -14,7 +14,7 @@ DARK=st.context.theme.type=='dark'
 SENTIMENT_COLORS=({'Positivo':'#94DB8C','Negativo':'#FF9F89','Neutral':'#F4D05D'} if DARK else {'Positivo':'#148345','Negativo':'#C84536','Neutral':'#A16C00'})
 CHART_SENTIMENT_COLORS=({'Positivo':'#72CFF5','Negativo':'#FFA391','Neutral':'#C5B2F0'} if DARK else {'Positivo':'#2799D6','Negativo':'#E98774','Neutral':'#B29CD9'})
 PLOT_TEXT='#F4EBDD' if DARK else '#352B24'
-PLOT_GRID='#514338' if DARK else '#D7C9B5'
+PLOT_GRID='#7A6B5F' if DARK else '#D7C9B5'
 MODEL_COLORS=({'LSTM':'#F0BC83','BiLSTM':'#C5B2F0','BETO':'#72CFF5'} if DARK else {'LSTM':'#DDA16A','BiLSTM':'#A693D1','BETO':'#2799D6'})
 
 def presentar_grafico(fig):
@@ -269,7 +269,7 @@ else:
             st.subheader('¿Qué temas se mencionan?',icon=':material/grid_view:')
             st.caption('Cada casilla muestra cuántas valoraciones recibió el tema. Más intensidad de azul significa más menciones.')
             heat=pd.crosstab(d.Aspecto,d.Sentimiento).reindex(columns=['Positivo','Negativo','Neutral'],fill_value=0)
-            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#1D3040','#72CFF5'] if DARK else ['#EFF5FB','#2799D6'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
+            fig=px.imshow(heat,text_auto=True,aspect='auto',color_continuous_scale=['#344653','#72CFF5'] if DARK else ['#EFF5FB','#2799D6'],labels={'x':'Sentimiento','y':'Tema','color':'Menciones'})
             fig.update_layout(height=max(370,45*len(heat)),margin=dict(l=5,r=5,t=10,b=10),coloraxis_showscale=False)
             st.plotly_chart(presentar_grafico(fig),width='stretch',alt='Cantidad de valoraciones de cada sentimiento para cada tema')
         st.subheader('Prioridades de revisión',icon=':material/priority_high:')
