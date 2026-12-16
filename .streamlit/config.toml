@@ -37,7 +37,7 @@ blueTextColor = "#14597F"
 blueBackgroundColor = "#DDEFFA"
 violetColor = "#9876AC"
 grayColor = "#806C55"
-chartCategoricalColors = ["#2799D6", "#E98774", "#B29CD9", "#DDA16A", "#61BEB6"]
+chartCategoricalColors = ["#008BCC", "#E65D45", "#8855C9", "#D88326", "#169B8D"]
 
 [theme.light.sidebar]
 backgroundColor = "#F3CD65"
@@ -78,7 +78,7 @@ orangeColor = "#F2AD59"
 blueColor = "#88CFF1"
 violetColor = "#D5B4E9"
 grayColor = "#BAAD9B"
-chartCategoricalColors = ["#72CFF5", "#FFA391", "#C5B2F0", "#F0BC83", "#8BD9C8"]
+chartCategoricalColors = ["#16A6E8", "#F16D54", "#A475E5", "#EC963A", "#26BCA7"]
 
 [theme.dark.sidebar]
 backgroundColor = "#574333"
